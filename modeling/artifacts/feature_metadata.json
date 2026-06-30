@@ -1,0 +1,67 @@
+{
+    "numerical_cols": [
+        "Tenure",
+        "MonthlyCharges",
+        "TotalCharges",
+        "SupportTickets",
+        "SeniorCitizen"
+    ],
+    "categorical_cols": [
+        "Gender",
+        "Partner",
+        "Dependents",
+        "Contract",
+        "PaperlessBilling",
+        "PaymentMethod",
+        "OnlineSecurity",
+        "OnlineBackup",
+        "DeviceProtection",
+        "TechSupport",
+        "StreamingTV",
+        "StreamingMovies"
+    ],
+    "all_feature_names": [
+        "Tenure",
+        "MonthlyCharges",
+        "TotalCharges",
+        "SupportTickets",
+        "SeniorCitizen",
+        "Gender_Male",
+        "Partner_Yes",
+        "Dependents_Yes",
+        "Contract_One year",
+        "Contract_Two year",
+        "PaperlessBilling_Yes",
+        "PaymentMethod_Credit card (automatic)",
+        "PaymentMethod_Electronic check",
+        "PaymentMethod_Mailed check",
+        "OnlineSecurity_Yes",
+        "OnlineBackup_Yes",
+        "DeviceProtection_Yes",
+        "TechSupport_Yes",
+        "StreamingTV_Yes",
+        "StreamingMovies_Yes"
+    ],
+    "top_drivers": [
+        {
+            "feature": "Tenure",
+            "importance": "1.1441"
+        },
+        {
+            "feature": "SupportTickets",
+            "importance": "0.6446"
+        },
+        {
+            "feature": "Contract_Two year",
+            "importance": "0.5571"
+        },
+        {
+            "feature": "TotalCharges",
+            "importance": "0.5271"
+        },
+        {
+            "feature": "MonthlyCharges",
+            "importance": "0.5114"
+        }
+    ]
+}

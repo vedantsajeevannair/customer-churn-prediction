@@ -1,0 +1,8 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./modeling/artifacts:/app/modeling/artifacts:ro
+      - ./modeling/plots:/app/modeling/plots:ro
