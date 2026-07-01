@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: customer-churn-prediction
+    env: docker
+    region: oregon
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8000
