@@ -235,7 +235,7 @@ export default function BatchTab({ onScored }) {
                         <td style={{ fontWeight: 600 }}>{row.id}</td>
                         <td>{row.customer.Tenure} mo</td>
                         <td>{row.customer.ContractLength}</td>
-                        <td>${row.customer.TotalSpend.toFixed(0)}</td>
+                        <td>₹{row.customer.TotalSpend.toFixed(0)}</td>
                         <td>
                           <div className="prob-cell">
                             <div className="prob-track">

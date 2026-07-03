@@ -168,7 +168,7 @@ export default function PredictTab({ onPrediction }) {
                   <input type="range" name="Tenure" value={form.Tenure}
                     min={1} max={60} onChange={handleChange} />
                 </Field>
-                <Field label="Total Spend ($)">
+                <Field label="Total Spend (₹)">
                   <input type="number" name="TotalSpend" value={form.TotalSpend}
                     onChange={handleChange} step="1" min="100" max="1000" />
                 </Field>

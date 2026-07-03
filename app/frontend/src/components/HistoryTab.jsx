@@ -171,7 +171,7 @@ export default function HistoryTab({ onActivity }) {
                       </td>
                       <td>{p.tenure} mo</td>
                       <td>{p.contract_length}</td>
-                      <td>${p.total_spend.toFixed(0)}</td>
+                      <td>₹{p.total_spend.toFixed(0)}</td>
                       <td>
                         <div className="prob-cell">
                           <div className="prob-track">

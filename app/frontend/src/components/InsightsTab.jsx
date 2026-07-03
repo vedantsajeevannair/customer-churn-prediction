@@ -44,7 +44,7 @@ export default function InsightsTab() {
           color: riskColor(stats.overall_churn_rate)
         },
         { label: 'Avg Tenure', val: `${stats.average_tenure_months} mo` },
-        { label: 'Avg Total Spend', val: `$${stats.average_total_spend.toFixed(0)}` },
+        { label: 'Avg Total Spend', val: `₹${stats.average_total_spend.toFixed(0)}` },
         { label: 'Champion Model', val: champion, color: 'var(--accent)' }
       ]} />
 
