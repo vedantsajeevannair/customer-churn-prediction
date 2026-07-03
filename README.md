@@ -2,6 +2,7 @@
 
 > An end-to-end machine learning system that predicts subscriber churn probability, explains predictions with SHAP values, and surfaces actionable retention recommendations — all served through a full-stack web application.
 
+![CI](https://github.com/vedantsajeevannair/customer-churn-prediction/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.80+-green?logo=fastapi)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
@@ -20,6 +21,22 @@ This project implements a real-world MLOps pipeline for a subscription business 
 - **Batch portfolio scoring** — upload a CSV of customers and triage an entire book of business in one pass
 - **Business recommendations** — concrete retention actions tailored to the customer's risk factors
 - **Model insights dashboard** — global feature importance, SHAP summary plots, and side-by-side model performance comparison
+
+---
+
+## Screenshots
+
+**Predict** — customer profile with quick personas; results show a risk gauge, SHAP explanations, retention actions and a live what-if simulator:
+
+![Predict tab](docs/screenshots/predict.png)
+
+**Model Insights** — live dataset statistics, model comparison and global SHAP feature importance:
+
+![Model Insights tab](docs/screenshots/insights.png)
+
+**History** — every prediction persisted to SQL with aggregate KPIs, source filters and a risk trend:
+
+![History tab](docs/screenshots/history.png)
 
 ---
 

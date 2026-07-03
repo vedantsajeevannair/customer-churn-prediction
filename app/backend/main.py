@@ -5,7 +5,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 import joblib
 import shap
 from typing import List, Dict
@@ -181,7 +181,7 @@ def predict_batch(batch: BatchPredictionRequest):
         raise HTTPException(status_code=503, detail="Model artifacts not loaded — batch scoring unavailable.")
 
     try:
-        rows = [c.dict() for c in batch.customers]
+        rows = [c.model_dump() for c in batch.customers]
         df_input = pd.DataFrame(rows)
         processed = preprocessor.transform(df_input)
         probs = best_model.predict_proba(processed)[:, 1]
@@ -292,7 +292,7 @@ def sample_customers(n: int = 25):
 def predict(customer: CustomerInput, log: bool = True):
     global preprocessor, best_model, shap_explainer, feature_metadata
 
-    input_dict = customer.dict()
+    input_dict = customer.model_dump()
     # Mock fallback if artifacts aren't loaded (for testing or container safety)
     if best_model is None or preprocessor is None:
         # Simulating dummy response
@@ -456,4 +456,7 @@ if os.path.exists(FRONTEND_DIST_DIR):
     # Enable HTML5 history mode routing (index.html fallback for client-side routing)
     @app.exception_handler(404)
     async def not_found_exception_handler(request, exc):
+        # API routes must return real 404s; only client-side routes fall back to the SPA
+        if request.url.path.startswith("/api/"):
+            return JSONResponse(status_code=404, content={"detail": getattr(exc, "detail", "Not Found")})
         return FileResponse(os.path.join(FRONTEND_DIST_DIR, "index.html"))

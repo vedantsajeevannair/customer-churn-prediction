@@ -1,0 +1,10 @@
+-r app/backend/requirements.txt
+
+# Pin the artifact-sensitive libraries to the versions the committed
+# model artifacts were trained with, so CI deserializes them identically
+scikit-learn==1.9.0
+xgboost==3.3.0
+shap==0.52.0
+
+pytest>=8.0
+httpx>=0.27

@@ -9,9 +9,15 @@ import HistoryTab from './components/HistoryTab';
 import InsightsTab from './components/InsightsTab';
 
 const THEME_KEY = 'churn_theme';
+const TABS = ['predict', 'batch', 'history', 'insights'];
+
+const initialTab = () => {
+  const t = new URLSearchParams(window.location.search).get('tab');
+  return TABS.includes(t) ? t : 'predict';
+};
 
 export default function App() {
-  const [tab, setTab] = useState('predict');
+  const [tab, setTab] = useState(initialTab);
   const [navOpen, setNavOpen] = useState(false);
   // Prediction history lives in the SQL database; we only track the count for the badge
   const [historyCount, setHistoryCount] = useState(0);
@@ -32,7 +38,13 @@ export default function App() {
     api.history(1).then(d => setHistoryCount(d.stats.total)).catch(() => {});
   };
 
-  const navTo = (t) => { setTab(t); setNavOpen(false); };
+  const navTo = (t) => {
+    setTab(t);
+    setNavOpen(false);
+    // Deep-linkable tabs without a router dependency
+    const url = t === 'predict' ? window.location.pathname : `?tab=${t}`;
+    window.history.replaceState(null, '', url);
+  };
 
   const navItems = [
     { id: 'predict', label: 'Predict', Icon: IconPredict },
