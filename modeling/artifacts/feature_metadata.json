@@ -1,67 +1,52 @@
 {
     "numerical_cols": [
+        "Age",
         "Tenure",
-        "MonthlyCharges",
-        "TotalCharges",
-        "SupportTickets",
-        "SeniorCitizen"
+        "UsageFrequency",
+        "SupportCalls",
+        "PaymentDelay",
+        "TotalSpend",
+        "LastInteraction"
     ],
     "categorical_cols": [
         "Gender",
-        "Partner",
-        "Dependents",
-        "Contract",
-        "PaperlessBilling",
-        "PaymentMethod",
-        "OnlineSecurity",
-        "OnlineBackup",
-        "DeviceProtection",
-        "TechSupport",
-        "StreamingTV",
-        "StreamingMovies"
+        "SubscriptionType",
+        "ContractLength"
     ],
     "all_feature_names": [
+        "Age",
         "Tenure",
-        "MonthlyCharges",
-        "TotalCharges",
-        "SupportTickets",
-        "SeniorCitizen",
+        "UsageFrequency",
+        "SupportCalls",
+        "PaymentDelay",
+        "TotalSpend",
+        "LastInteraction",
         "Gender_Male",
-        "Partner_Yes",
-        "Dependents_Yes",
-        "Contract_One year",
-        "Contract_Two year",
-        "PaperlessBilling_Yes",
-        "PaymentMethod_Credit card (automatic)",
-        "PaymentMethod_Electronic check",
-        "PaymentMethod_Mailed check",
-        "OnlineSecurity_Yes",
-        "OnlineBackup_Yes",
-        "DeviceProtection_Yes",
-        "TechSupport_Yes",
-        "StreamingTV_Yes",
-        "StreamingMovies_Yes"
+        "SubscriptionType_Premium",
+        "SubscriptionType_Standard",
+        "ContractLength_Monthly",
+        "ContractLength_Quarterly"
     ],
     "top_drivers": [
         {
-            "feature": "Tenure",
-            "importance": "1.1441"
+            "feature": "SupportCalls",
+            "importance": "1.6581"
         },
         {
-            "feature": "SupportTickets",
-            "importance": "0.6446"
+            "feature": "PaymentDelay",
+            "importance": "1.0103"
         },
         {
-            "feature": "Contract_Two year",
-            "importance": "0.5571"
+            "feature": "TotalSpend",
+            "importance": "0.8302"
         },
         {
-            "feature": "TotalCharges",
-            "importance": "0.5271"
+            "feature": "Age",
+            "importance": "0.5303"
         },
         {
-            "feature": "MonthlyCharges",
-            "importance": "0.5114"
+            "feature": "ContractLength_Monthly",
+            "importance": "0.5231"
         }
     ]
 }

@@ -1,23 +1,23 @@
 {
     "Logistic Regression": {
-        "accuracy": 0.7229,
-        "precision": 0.4319,
-        "recall": 0.8497,
-        "f1": 0.5727,
-        "roc_auc": 0.8359
+        "accuracy": 0.8432,
+        "precision": 0.8866,
+        "recall": 0.8227,
+        "f1": 0.8535,
+        "roc_auc": 0.9094
     },
     "Random Forest": {
-        "accuracy": 0.7629,
-        "precision": 0.4668,
-        "recall": 0.598,
-        "f1": 0.5244,
-        "roc_auc": 0.8073
+        "accuracy": 0.9361,
+        "precision": 0.8984,
+        "recall": 0.9979,
+        "f1": 0.9455,
+        "roc_auc": 0.953
     },
     "XGBoost": {
-        "accuracy": 0.7571,
-        "precision": 0.4564,
-        "recall": 0.5817,
-        "f1": 0.5115,
-        "roc_auc": 0.7955
+        "accuracy": 0.9339,
+        "precision": 0.8986,
+        "recall": 0.993,
+        "f1": 0.9435,
+        "roc_auc": 0.9531
     }
 }
