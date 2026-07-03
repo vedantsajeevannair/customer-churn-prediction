@@ -24,3 +24,6 @@ app/frontend/dist/
 # IDE
 .vscode/
 .idea/
+
+# Runtime SQLite database
+data/churnguard.db

@@ -12,14 +12,26 @@ from typing import List, Dict
 
 # Import schema definitions
 try:
+    from app.backend.db import (
+        init_db, SessionLocal, Prediction, BatchJob,
+        log_prediction, prediction_stats
+    )
     from app.backend.schemas import (
-        CustomerInput, PredictionResponse, FeatureImpact, 
-        ModelMetric, InsightsResponse
+        CustomerInput, PredictionResponse, FeatureImpact,
+        ModelMetric, InsightsResponse, HealthResponse,
+        BatchPredictionRequest, BatchCustomerResult, BatchPredictionResponse,
+        SampleResponse
     )
 except ImportError:
+    from db import (
+        init_db, SessionLocal, Prediction, BatchJob,
+        log_prediction, prediction_stats
+    )
     from schemas import (
-        CustomerInput, PredictionResponse, FeatureImpact, 
-        ModelMetric, InsightsResponse
+        CustomerInput, PredictionResponse, FeatureImpact,
+        ModelMetric, InsightsResponse, HealthResponse,
+        BatchPredictionRequest, BatchCustomerResult, BatchPredictionResponse,
+        SampleResponse
     )
 
 app = FastAPI(
@@ -50,10 +62,18 @@ best_model = None
 feature_metadata = None
 shap_explainer = None
 
+CHAMPION_MODEL_NAME = "XGBoost"  # set by train_models.py when saving best_model.joblib
+
+DATA_PATH = os.path.join(BASE_DIR, "../../data/churn_train.csv")
+if not os.path.exists(DATA_PATH):
+    DATA_PATH = "data/churn_train.csv"
+
 @app.on_event("startup")
 def load_artifacts():
     global preprocessor, best_model, feature_metadata, shap_explainer
-    
+
+    init_db()
+
     preprocessor_path = os.path.join(ARTIFACTS_DIR, "preprocessor.joblib")
     model_path = os.path.join(ARTIFACTS_DIR, "best_model.joblib")
     meta_path = os.path.join(ARTIFACTS_DIR, "feature_metadata.json")
@@ -80,26 +100,18 @@ def load_artifacts():
 
 # Feature translation map to convert encoded feature names to plain English
 FEATURE_TRANSLATION = {
+    "Age": "Customer age",
     "Tenure": "Customer tenure (months)",
-    "MonthlyCharges": "Monthly charge amount",
-    "TotalCharges": "Total charges accumulated",
-    "SupportTickets": "Number of customer support tickets",
-    "SeniorCitizen": "Is senior citizen",
+    "UsageFrequency": "Usage frequency (sessions/month)",
+    "SupportCalls": "Number of support calls",
+    "PaymentDelay": "Payment delay (days)",
+    "TotalSpend": "Total customer spend",
+    "LastInteraction": "Days since last interaction",
     "Gender_Male": "Customer is Male",
-    "Partner_Yes": "Has Partner",
-    "Dependents_Yes": "Has Dependents",
-    "Contract_One year": "1-Year Contract",
-    "Contract_Two year": "2-Year Contract",
-    "PaperlessBilling_Yes": "Paperless Billing activated",
-    "PaymentMethod_Credit card (automatic)": "Payment: Credit Card Auto-Pay",
-    "PaymentMethod_Electronic check": "Payment: Electronic Check",
-    "PaymentMethod_Mailed check": "Payment: Mailed Check",
-    "OnlineSecurity_Yes": "Has Online Security addon",
-    "OnlineBackup_Yes": "Has Online Backup addon",
-    "DeviceProtection_Yes": "Has Device Protection addon",
-    "TechSupport_Yes": "Has Technical Support addon",
-    "StreamingTV_Yes": "Has Streaming TV addon",
-    "StreamingMovies_Yes": "Has Streaming Movies addon"
+    "SubscriptionType_Premium": "Premium subscription",
+    "SubscriptionType_Standard": "Standard subscription",
+    "ContractLength_Monthly": "Monthly contract",
+    "ContractLength_Quarterly": "Quarterly contract"
 }
 
 def clean_feature_name(name: str) -> str:
@@ -107,61 +119,192 @@ def clean_feature_name(name: str) -> str:
 
 def generate_recommendations(input_dict: dict, prob: float, top_pos: list) -> List[str]:
     recs = []
-    
+
     # 1. High risk check
     if prob > 0.30:
-        # Check Contract
-        if input_dict.get("Contract") == "Month-to-month":
-            recs.append("Offer 15% discount on transitioning to a 1-Year or 2-Year Contract to secure commitment.")
-        
-        # Check Tickets
-        tickets = input_dict.get("SupportTickets", 0)
-        if tickets > 2:
-            recs.append(f"Customer has {tickets} support tickets. Flag for immediate priority routing and assign a senior rep to resolve outstanding complaints.")
-            
-        # Check Tech Support / Security Addons
-        if input_dict.get("TechSupport") == "No":
-            recs.append("Propose a free 3-month trial of Premium Technical Support, showing value in issue resolution.")
-        if input_dict.get("OnlineSecurity") == "No":
-            recs.append("Recommend adding Online Security to their package, which increases account stickiness.")
-            
-        # Check Payment Method
-        if input_dict.get("PaymentMethod") == "Electronic check":
-            recs.append("Offer a $5 credit to switch payment method from manual Electronic Check to Credit Card or Bank Auto-Pay.")
-            
-        # Check Monthly Charges
-        charges = input_dict.get("MonthlyCharges", 0.0)
-        if charges > 80.0:
-            recs.append("Customer monthly charge is high ($" + str(charges) + "). Suggest bundle optimizations to improve cost satisfaction without losing them.")
-            
+        calls = input_dict.get("SupportCalls", 0)
+        if calls > 2:
+            recs.append(f"Customer has made {calls} support calls. Escalate to a senior rep and resolve open issues before the next billing cycle.")
+
+        delay = input_dict.get("PaymentDelay", 0)
+        if delay > 10:
+            recs.append(f"Payments run {delay} days late on average. Offer a flexible billing date or auto-pay setup with a small one-time credit.")
+
+        if input_dict.get("ContractLength") == "Monthly":
+            recs.append("Offer a 15% discount on switching to a Quarterly or Annual contract to secure commitment.")
+
+        if input_dict.get("LastInteraction", 0) > 14:
+            recs.append("No interaction in over two weeks — trigger a personalized re-engagement campaign (email + in-app offer).")
+
+        if input_dict.get("UsageFrequency", 0) < 8:
+            recs.append("Low product usage. Enroll the customer in an onboarding refresh or feature-education flow to rebuild habit.")
+
         # Default safety fallback recommendation
         if len(recs) == 0:
             recs.append("Schedule a proactive loyalty check-in call by the account management team.")
     else:
         # Low risk recommendations
-        recs.append("Account is healthy. Target for upsell of additional addon services (e.g. streaming, device protection).")
-        if input_dict.get("Contract") != "Two year":
-            recs.append("Incentivize contract renewal/extension during standard renewal windows.")
-            
+        recs.append("Account is healthy. Target for an upsell to a higher subscription tier.")
+        if input_dict.get("ContractLength") != "Annual":
+            recs.append("Incentivize an annual contract renewal during the standard renewal window.")
+
     return recs[:3] # Return top 3
 
+def risk_of(prob: float) -> str:
+    return "Low" if prob < 0.30 else ("Medium" if prob < 0.70 else "High")
+
+def load_model_metrics() -> dict:
+    metrics_path = os.path.join(ARTIFACTS_DIR, "model_metrics.json")
+    if not os.path.exists(metrics_path):
+        metrics_path = "modeling/artifacts/model_metrics.json"
+    with open(metrics_path, "r") as f:
+        return json.load(f)
+
+@app.get("/api/health", response_model=HealthResponse)
+def health():
+    loaded = best_model is not None and preprocessor is not None
+    roc_auc = None
+    try:
+        roc_auc = load_model_metrics().get(CHAMPION_MODEL_NAME, {}).get("roc_auc")
+    except Exception:
+        pass
+    return HealthResponse(
+        status="ok" if loaded else "degraded",
+        model_loaded=loaded,
+        champion_model=CHAMPION_MODEL_NAME,
+        roc_auc=roc_auc
+    )
+
+@app.post("/api/predict/batch", response_model=BatchPredictionResponse)
+def predict_batch(batch: BatchPredictionRequest):
+    if best_model is None or preprocessor is None:
+        raise HTTPException(status_code=503, detail="Model artifacts not loaded — batch scoring unavailable.")
+
+    try:
+        rows = [c.dict() for c in batch.customers]
+        df_input = pd.DataFrame(rows)
+        processed = preprocessor.transform(df_input)
+        probs = best_model.predict_proba(processed)[:, 1]
+
+        # Batched SHAP pass: one top risk driver per customer
+        feature_names = feature_metadata["all_feature_names"]
+        shap_matrix = shap_explainer(processed).values
+
+        results = []
+        for i, prob in enumerate(probs):
+            row_shap = shap_matrix[i]
+            top_idx = int(np.argmax(row_shap))
+            top_driver = (
+                clean_feature_name(feature_names[top_idx])
+                if row_shap[top_idx] > 0.01 else "No dominant risk factor"
+            )
+            results.append(BatchCustomerResult(
+                index=i,
+                customer_id=f"ROW-{i + 1:04d}",
+                churn_probability=float(prob),
+                risk_level=risk_of(float(prob)),
+                top_driver=top_driver
+            ))
+
+        summary = {
+            "total": float(len(results)),
+            "high_risk": float(sum(1 for r in results if r.risk_level == "High")),
+            "medium_risk": float(sum(1 for r in results if r.risk_level == "Medium")),
+            "low_risk": float(sum(1 for r in results if r.risk_level == "Low")),
+            "average_probability": float(np.mean(probs)),
+            "max_probability": float(np.max(probs))
+        }
+
+        # Persist the batch job and every scored row to the SQL audit log
+        with SessionLocal() as session:
+            job = BatchJob(
+                source_name="api",
+                total=len(results),
+                high_risk=int(summary["high_risk"]),
+                medium_risk=int(summary["medium_risk"]),
+                low_risk=int(summary["low_risk"]),
+                average_probability=round(float(summary["average_probability"]), 4)
+            )
+            session.add(job)
+            session.flush()  # assigns job.id
+            for r, row in zip(results, rows):
+                log_prediction(
+                    session, row, r.churn_probability, r.risk_level,
+                    top_driver=r.top_driver, source="batch",
+                    batch_id=job.id, customer_ref=r.customer_id
+                )
+            session.commit()
+
+        return BatchPredictionResponse(results=results, summary=summary)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Batch prediction error: {str(e)}")
+
+@app.get("/api/predictions")
+def list_predictions(limit: int = 100, source: str = None):
+    """Server-side prediction history, newest first, with SQL-aggregated stats."""
+    limit = max(1, min(limit, 500))
+    with SessionLocal() as session:
+        query = session.query(Prediction).order_by(Prediction.created_at.desc(), Prediction.id.desc())
+        if source in ("single", "batch"):
+            query = query.filter(Prediction.source == source)
+        rows = query.limit(limit).all()
+        return {
+            "predictions": [r.to_dict() for r in rows],
+            "stats": prediction_stats(session)
+        }
+
+@app.delete("/api/predictions/{prediction_id}")
+def delete_prediction(prediction_id: int):
+    with SessionLocal() as session:
+        row = session.get(Prediction, prediction_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Prediction not found.")
+        session.delete(row)
+        session.commit()
+    return {"deleted": prediction_id}
+
+@app.delete("/api/predictions")
+def clear_predictions():
+    with SessionLocal() as session:
+        deleted = session.query(Prediction).delete()
+        session.query(BatchJob).delete()
+        session.commit()
+    return {"deleted": deleted}
+
+@app.get("/api/sample", response_model=SampleResponse)
+def sample_customers(n: int = 25):
+    n = max(1, min(n, 200))
+    if not os.path.exists(DATA_PATH):
+        raise HTTPException(status_code=404, detail="Sample dataset not found on server.")
+    try:
+        df = pd.read_csv(DATA_PATH)
+        df = df.drop(columns=["Churn"], errors="ignore")
+        sampled = df.sample(n=min(n, len(df)))
+        # Round-trip through JSON so numpy scalar types serialize cleanly
+        return SampleResponse(customers=json.loads(sampled.to_json(orient="records")))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error sampling dataset: {str(e)}")
+
 @app.post("/api/predict", response_model=PredictionResponse)
-def predict(customer: CustomerInput):
+def predict(customer: CustomerInput, log: bool = True):
     global preprocessor, best_model, shap_explainer, feature_metadata
-    
+
     input_dict = customer.dict()
     # Mock fallback if artifacts aren't loaded (for testing or container safety)
     if best_model is None or preprocessor is None:
         # Simulating dummy response
         prob = 0.15
-        if customer.Contract == "Month-to-month" and customer.SupportTickets > 2:
+        if customer.ContractLength == "Monthly" and customer.SupportCalls > 2:
             prob = 0.78
-        
+
         risk = "Low" if prob < 0.30 else ("Medium" if prob < 0.70 else "High")
-        
+
         dummy_pos = [
-            FeatureImpact(feature="Contract", impact=0.45, description="Month-to-month Contract"),
-            FeatureImpact(feature="SupportTickets", impact=0.32, description="3 Customer Support Tickets")
+            FeatureImpact(feature="ContractLength", impact=0.45, description="Monthly contract"),
+            FeatureImpact(feature="SupportCalls", impact=0.32, description="Multiple support calls")
         ]
         dummy_neg = [
             FeatureImpact(feature="Tenure", impact=-0.25, description="Tenure: 12 months")
@@ -210,7 +353,17 @@ def predict(customer: CustomerInput):
         
         # Generate custom actionable recommendations
         recs = generate_recommendations(input_dict, prob, positives)
-        
+
+        # Persist to the SQL audit log (skipped for what-if simulations)
+        if log:
+            with SessionLocal() as session:
+                log_prediction(
+                    session, input_dict, prob, risk_level,
+                    top_driver=positives[0].description if positives else "",
+                    source="single"
+                )
+                session.commit()
+
         return PredictionResponse(
             customer_id="CUST-LIVE",
             churn_probability=prob,
@@ -219,7 +372,7 @@ def predict(customer: CustomerInput):
             top_positive_impacts=positives,
             top_negative_impacts=negatives
         )
-        
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Prediction error: {str(e)}")
 
@@ -251,12 +404,23 @@ def get_insights():
                 roc_auc=m_dict["roc_auc"]
             )
             
-        # Overall statistics (approximated from generated data)
+        # Overall statistics — computed live from the dataset when present
         churn_statistics = {
-            "overall_churn_rate": 0.2184,
-            "average_tenure_months": 31.8,
-            "average_monthly_charges": 51.5
+            "overall_churn_rate": 0.5552,
+            "average_tenure_months": 31.3,
+            "average_total_spend": 631.6
         }
+        if os.path.exists(DATA_PATH):
+            try:
+                df = pd.read_csv(DATA_PATH)
+                churned = df["Churn"].astype(str).str.lower().isin(["yes", "1", "true"])
+                churn_statistics = {
+                    "overall_churn_rate": round(float(churned.mean()), 4),
+                    "average_tenure_months": round(float(df["Tenure"].mean()), 1),
+                    "average_total_spend": round(float(df["TotalSpend"].mean()), 2)
+                }
+            except Exception:
+                pass  # keep the approximated fallback
         
         # Top drivers translated for human readability
         raw_drivers = metadata.get("top_drivers", [])
@@ -268,6 +432,7 @@ def get_insights():
             })
             
         return InsightsResponse(
+            champion_model=CHAMPION_MODEL_NAME,
             model_comparison=formatted_comparison,
             global_top_drivers=global_drivers,
             churn_statistics=churn_statistics
