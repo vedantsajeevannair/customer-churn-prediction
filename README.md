@@ -1,13 +1,12 @@
-# Customer Churn Prediction & Explainability Platform
+# Customer Churn Prediction Platform
 
-> An end-to-end machine learning system that predicts subscriber churn probability, explains predictions with SHAP values, and surfaces actionable retention recommendations — all served through a full-stack web application.
+> An end-to-end machine learning system that predicts subscriber churn probability, lets you test retention offers in a what-if simulator, scores whole customer lists from a CSV, and suggests retention actions — all served through a full-stack web application.
 
 ![CI](https://github.com/vedantsajeevannair/customer-churn-prediction/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.80+-green?logo=fastapi)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
 ![XGBoost](https://img.shields.io/badge/XGBoost-Champion%20Model-orange)
-![SHAP](https://img.shields.io/badge/SHAP-Explainability-purple)
 
 ---
 
@@ -16,21 +15,20 @@
 This project implements a real-world MLOps pipeline for a subscription business looking to reduce customer attrition, trained on ~505k real customer records. Given a customer's profile and usage data, the system outputs:
 
 - **Churn probability** with a visual risk gauge
-- **Local SHAP explanations** — which features pushed the prediction up or down for *this specific customer*
 - **What-if retention simulator** — toggle retention offers (contract upgrades, add-ons, discounts) and watch the predicted risk re-score live
 - **Batch portfolio scoring** — upload a CSV of customers and triage an entire book of business in one pass
 - **Business recommendations** — concrete retention actions tailored to the customer's risk factors
-- **Model insights dashboard** — global feature importance, SHAP summary plots, and side-by-side model performance comparison
+- **Model insights dashboard** — feature importance and side-by-side model performance comparison
 
 ---
 
 ## Screenshots
 
-**Predict** — customer profile with quick personas; results show a risk gauge, SHAP explanations, retention actions and a live what-if simulator:
+**Predict** — customer profile with quick personas; results show a risk gauge, the top risk drivers, retention actions and a live what-if simulator:
 
 ![Predict tab](docs/screenshots/predict.png)
 
-**Model Insights** — live dataset statistics, model comparison and global SHAP feature importance:
+**Model Insights** — live dataset statistics, model comparison and feature importance:
 
 ![Model Insights tab](docs/screenshots/insights.png)
 
@@ -84,14 +82,13 @@ Customer Churn Prediction/
 | Backend API | FastAPI, Uvicorn, Pydantic, joblib |
 | Database | SQLAlchemy 2.0 ORM + SQLite (swap to MySQL/Postgres via `DATABASE_URL`) |
 | Frontend | React 19, Vite, CSS custom properties (dark/light theming) |
-| Explainability | SHAP TreeExplainer (local + global) |
 | Containerization | Docker, Docker Compose |
 
 ---
 
 ## Model Performance
 
-Three models were trained on the same preprocessing pipeline and evaluated on a stratified 20% hold-out set (~101k customers). **XGBoost serves live predictions** — top ROC-AUC, plus exact, fast SHAP values via `TreeExplainer`, which power the per-customer explanations and the what-if simulator.
+Three models were trained on the same preprocessing pipeline and evaluated on a stratified 20% hold-out set (~101k customers). **XGBoost serves live predictions** because it had the top ROC-AUC; it also powers the what-if simulator.
 
 | Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
 |---|---|---|---|---|---|
@@ -105,13 +102,13 @@ Three models were trained on the same preprocessing pipeline and evaluated on a 
 
 ## Key Features
 
-- **Real-time predictions** — Submit a customer profile and receive probability, risk tier (Low/Medium/High), and SHAP-driven explanations in under 200ms
+- **Real-time predictions** — Submit a customer profile and receive probability and risk tier (Low/Medium/High) in under 200ms
 - **What-If retention simulator** — Toggle interventions (contract upgrade, tech support, auto-pay, loyalty discount) and see the churn probability re-score live with a before/after delta
 - **Batch portfolio scoring** — Upload a CSV (or load a demo sample), score up to 1,000 customers in one vectorized pass, view risk distribution, and export the scored results
 - **Customer personas** — One-click quick profiles (At-Risk Newcomer, Loyal Veteran, …) for instant demos
-- **Local explainability** — Per-prediction SHAP values surfaced in the UI; not just "the model said so"
-- **Business recommendations engine** — Rule-based logic keyed to SHAP drivers generates concrete actions (contract upgrade offers, support escalation, payment method incentives)
-- **Model insights dashboard** — Live dataset statistics, global SHAP summary plot, feature importance rankings, and full model comparison table
+- **Risk drivers** — The UI shows which features raised or lowered each customer's risk (computed with SHAP)
+- **Business recommendations engine** — Rule-based logic keyed to the top risk drivers generates concrete actions (contract upgrade offers, support escalation, payment method incentives)
+- **Model insights dashboard** — Live dataset statistics, feature importance rankings, and full model comparison table
 - **SQL prediction audit log** — Every single and batch prediction is persisted via SQLAlchemy (SQLite by default, `DATABASE_URL` for MySQL/Postgres); history KPIs are computed with SQL aggregates (`GROUP BY`, `AVG`), batch runs are first-class rows joined to their predictions, and what-if simulations are deliberately excluded from the log
 - **Prediction history analytics** — Server-backed run history with source filters (single/batch), KPIs, risk trend chart, per-row delete, and CSV export
 - **Dark / light theme** — Full design-token theming with a one-click toggle, persisted across sessions
@@ -163,7 +160,7 @@ python modeling/train_models.py
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/predict` | Predict churn probability + SHAP explanations for one customer |
+| `POST` | `/api/predict` | Predict churn probability + top risk drivers for one customer |
 | `POST` | `/api/predict/batch` | Vectorized scoring for up to 1,000 customers with per-row top risk driver |
 | `GET` | `/api/insights` | Model metrics, live dataset statistics + global feature importance |
 | `GET` | `/api/predictions?limit=&source=` | SQL-backed prediction history + aggregate stats |
